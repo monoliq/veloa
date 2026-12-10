@@ -54,15 +54,15 @@ class GestureAccessibilityService : AccessibilityService() {
     private var accessibilityImeVisible = false
     private var observerImeVisible = false
     private var isKeyboardShown = false
+    private var isExcludedAppActive = false
+    private var lastForegroundPackage: String? = null
     private var suppressSelfSidePrefRefresh = false
     private var keyboardObserver: KeyboardVisibilityObserver? = null
     private val imeBoundsRect = Rect()
 
     private val prefListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-        if (key != "button_x_ratio" &&
-            key != "button_y_ratio" &&
-            key != "sensitivity_percent" &&
-            key != "direction_priority" &&
+        if (key != null &&
+            key in Repo.OVERLAY_AFFECTING_PREF_KEYS &&
             !(suppressSelfSidePrefRefresh && (key == "side_location" || key == "edge_side"))
         ) {
             mainHandler.post { refreshOverlays() }
@@ -191,6 +191,23 @@ class GestureAccessibilityService : AccessibilityService() {
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         try {
             if (!::repo.isInitialized) return
+            if (event?.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
+                val pkg = event.packageName?.toString()
+                if (!pkg.isNullOrBlank() &&
+                    pkg != "android" &&
+                    pkg != "com.android.systemui" &&
+                    !pkg.contains("inputmethod", ignoreCase = true) &&
+                    !pkg.contains("keyboard", ignoreCase = true) &&
+                    !pkg.contains("gboard", ignoreCase = true)
+                ) {
+                    lastForegroundPackage = pkg
+                    val nextExcluded = pkg != packageName && pkg in repo.getExcludedApps()
+                    if (nextExcluded != isExcludedAppActive) {
+                        isExcludedAppActive = nextExcluded
+                        updateHandlersVisibility()
+                    }
+                }
+            }
             mainHandler.removeCallbacks(imeCheckRunnable)
             mainHandler.removeCallbacks(imeFollowUpRunnable)
             mainHandler.postDelayed(imeCheckRunnable, 100L)
@@ -253,7 +270,7 @@ class GestureAccessibilityService : AccessibilityService() {
     }
 
     private fun updateHandlersVisibility() {
-        val visibility = if (isKeyboardShown) View.GONE else View.VISIBLE
+        val visibility = if (isKeyboardShown || isExcludedAppActive) View.GONE else View.VISIBLE
         floatingButton?.visibility = visibility
         edgeTriggers.forEach { it.visibility = visibility }
         if (gesturePadOverlay != null) {
@@ -313,6 +330,9 @@ class GestureAccessibilityService : AccessibilityService() {
 
             syncKeyboardObserver(settings.hideOnKeyboard && (settings.floatingEnabled || settings.sideEnabled) && !hideLandscape)
             recomputeKeyboardVisibility(settings.hideOnKeyboard)
+            isExcludedAppActive = lastForegroundPackage?.let { pkg ->
+                pkg != packageName && pkg in repo.getExcludedApps()
+            } ?: false
             updateHandlersVisibility()
         } catch (_: Throwable) {
         }
@@ -527,8 +547,8 @@ class GestureAccessibilityService : AccessibilityService() {
                 val action = if (cancelled) MotionEvent.ACTION_CANCEL else MotionEvent.ACTION_UP
                 gesturePadOverlay?.forwardTouchEvent(action, rawX, rawY, downTime, eventTime)
             },
-            onHandleRepositioned = { newIsLeft, newLocationRatio ->
-                handleSideRepositioned(strip, originalWasLeft = isLeft, newIsLeft = newIsLeft, newLocationRatio = newLocationRatio)
+            onHandleRepositioned = { wasLeft, newIsLeft, newLocationRatio ->
+                handleSideRepositioned(strip, originalWasLeft = wasLeft, newIsLeft = newIsLeft, newLocationRatio = newLocationRatio)
             }
         ).apply {
             applyStyle(colorInt, transparency)
@@ -608,6 +628,7 @@ class GestureAccessibilityService : AccessibilityService() {
                 onDismiss = { hideGesturePad() },
                 onShortcutMatched = { shortcut ->
                     hideGesturePad()
+                    repo.recordShortcutUsage(shortcut.id)
                     actionExecutor.executeChain(shortcut.actions, shortcut.delayMs, initialDelayMs = 130L)
                 },
                 onOpenApp = { openVeloaApp() }

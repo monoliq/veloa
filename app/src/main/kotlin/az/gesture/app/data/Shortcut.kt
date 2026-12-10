@@ -10,12 +10,16 @@ data class Shortcut(
     val id: String = UUID.randomUUID().toString(),
     val name: String,
     val actions: List<GestureAction>,
-    val delayMs: Int = 350
+    val delayMs: Int = 350,
+    val useCount: Int = 0,
+    val lastUsedAt: Long = 0L
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
         put("id", id)
         put("name", name)
         put("delayMs", delayMs)
+        put("useCount", useCount)
+        put("lastUsedAt", lastUsedAt)
         val arr = JSONArray()
         actions.forEach { arr.put(it.toJson()) }
         put("actions", arr)
@@ -26,13 +30,22 @@ data class Shortcut(
             val id = obj.optString("id").ifBlank { UUID.randomUUID().toString() }
             val name = obj.optString("name", "")
             val delayMs = obj.optInt("delayMs", 350).coerceIn(100, 3000)
+            val useCount = obj.optInt("useCount", 0).coerceAtLeast(0)
+            val lastUsedAt = obj.optLong("lastUsedAt", 0L).coerceAtLeast(0L)
             val arr = obj.optJSONArray("actions") ?: JSONArray()
             val list = buildList {
                 for (i in 0 until arr.length()) {
                     add(GestureAction.fromJson(arr.optJSONObject(i)))
                 }
             }
-            return Shortcut(id = id, name = name, actions = list, delayMs = delayMs)
+            return Shortcut(
+                id = id,
+                name = name,
+                actions = list,
+                delayMs = delayMs,
+                useCount = useCount,
+                lastUsedAt = lastUsedAt
+            )
         }
     }
 }
@@ -199,7 +212,8 @@ data class ButtonSettings(
     val sideColor: Int = 0xFF2DD4BF.toInt(),
     val sideTriggerMode: SideTriggerMode = SideTriggerMode.OPEN_THEN_DRAW,
     val haptics: Boolean = true,
-    val hideInLandscape: Boolean = false
+    val hideInLandscape: Boolean = false,
+    val showPadHints: Boolean = false
 ) {
     val floatingEnabled: Boolean
         get() = handlerType == HandlerType.FLOATING || handlerType == HandlerType.BOTH

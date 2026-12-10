@@ -62,7 +62,7 @@
     <string name="stats_gestures_count">Zapisane gesty: %1$d</string>
 
     <string name="about_dialog_title">O aplikacji Veloa</string>
-    <string name="about_dialog_body">Veloa v1.2.18 — Minimalistyczny asystent gestów i panelu bocznego bez reklam.\n\nJeśli ułatwienia dostępu są zablokowane: Informacje o aplikacji → prawy górny róg ⋮ → Zezwól na ograniczone ustawienia.</string>
+    <string name="about_dialog_body">Veloa v1.3.0 — Minimalistyczny asystent gestów i panelu bocznego bez reklam.\n\nJeśli ułatwienia dostępu są zablokowane: Informacje o aplikacji → prawy górny róg ⋮ → Zezwól na ograniczone ustawienia.</string>
     <string name="ok">Dobrze</string>
 
     <!-- Gestures Screen & Editor -->
@@ -230,4 +230,36 @@
     <string name="settings_contact_desc">Skontaktuj się z nami przez e-mail w sprawie opinii, sugestii lub zgłoszeń.</string>
     <string name="settings_contact_subject">Veloa — Opinie i wsparcie</string>
     <string name="settings_contact_copied">Adres e-mail skopiowany</string>
+
+    <!-- v1.3.0 Features -->
+    <string name="action_camera">Otwórz aparat</string>
+    <string name="action_web_search">Wyszukiwanie w sieci</string>
+    <string name="action_toggle_vibrate">Dźwięk / Wibracje</string>
+    <string name="action_volume_up">Głośniej</string>
+    <string name="action_volume_down">Ciszej</string>
+    <string name="action_clock_alarm">Alarmy</string>
+    <string name="overlay_requires_accessibility">Ta akcja wymaga uprawnień Ułatwień dostępu</string>
+    <string name="overlay_app_not_installed">Aplikacja nie jest zainstalowana</string>
+    <string name="overlay_mode_vibrate">Tryb wibracji włączony</string>
+    <string name="overlay_mode_normal">Tryb dźwięku włączony</string>
+    <string name="editor_max_actions_hint">Możesz połączyć do %1$d akcji na gest</string>
+    <string name="editor_conflict_warning">Bardzo podobne do „%1$s” (%2$d%%)</string>
+    <string name="editor_chain_step">Krok %1$d</string>
+    <string name="editor_chain_delay">Opóźnienie między krokami: %1$d ms</string>
+    <string name="gestures_search_hint">Szukaj gestów lub aplikacji...</string>
+    <string name="gestures_sort_default">Domyślne</string>
+    <string name="gestures_sort_most_used">Najczęstsze</string>
+    <string name="gestures_sort_az">A–Z</string>
+    <string name="settings_excluded_apps">Ukryj w wybranych aplikacjach</string>
+    <string name="settings_excluded_apps_desc">Ukrywa panel w grach i wybranych aplikacjach (wymaga Ułatwień dostępu)</string>
+    <string name="settings_excluded_apps_count">Wybrano aplikacji: %1$d</string>
+    <string name="settings_pad_hints">Szybkie podpowiedzi na panelu</string>
+    <string name="settings_pad_hints_desc">Pokazuje najczęstsze gesty u góry panelu do uruchomienia jednym dotknięciem</string>
+    <string name="settings_backup_title">Kopia zapasowa i przywracanie</string>
+    <string name="settings_backup_desc">Eksportuj gesty, sekwencje akcji i ustawienia do JSON lub przywróć je w dowolnym momencie.</string>
+    <string name="settings_backup_export">Eksportuj</string>
+    <string name="settings_backup_import">Importuj</string>
+    <string name="backup_export_success">Kopia zapasowa zapisana</string>
+    <string name="backup_import_success">Przywrócono gestów: %1$d</string>
+    <string name="backup_error">Nie udało się odczytać lub zapisać pliku kopii</string>
 </resources>

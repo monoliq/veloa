@@ -361,8 +361,10 @@ fun EditorShowcasePreview() {
             isEditing = false,
             name = "Instagram",
             onNameChange = {},
-            selectedAction = GestureAction(ActionType.LAUNCH_APP, "com.instagram.android"),
-            selectedActionLabel = "Launch app: Instagram",
+            selectedActions = listOf(GestureAction(ActionType.LAUNCH_APP, "com.instagram.android") to "Launch app: Instagram"),
+            delayMs = 350,
+            onDelayChange = {},
+            conflictWarning = null,
             strokes = listOf(
                 listOf(
                     Offset(340f, 110f),
@@ -378,7 +380,7 @@ fun EditorShowcasePreview() {
             onBack = {},
             onDelete = {},
             onClearDrawing = {},
-            onClearAction = {},
+            onRemoveActionAt = {},
             onPickApp = {},
             onPickOtherAction = {},
             onStrokeStart = {},

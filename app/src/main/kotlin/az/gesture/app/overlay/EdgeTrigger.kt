@@ -33,7 +33,7 @@ class EdgeTrigger(
     private val onEdgeSwipeStart: (rawX: Float, rawY: Float, downTime: Long, eventTime: Long) -> Unit,
     private val onEdgeSwipeMove: (rawX: Float, rawY: Float, downTime: Long, eventTime: Long) -> Unit,
     private val onEdgeSwipeEnd: (rawX: Float, rawY: Float, downTime: Long, eventTime: Long, cancelled: Boolean) -> Unit,
-    private val onHandleRepositioned: (newIsLeft: Boolean, newLocationRatio: Float) -> Unit
+    private val onHandleRepositioned: (wasLeft: Boolean, newIsLeft: Boolean, newLocationRatio: Float) -> Unit
 ) : View(context) {
 
     private val density = resources.displayMetrics.density
@@ -59,6 +59,7 @@ class EdgeTrigger(
     private var movedBeforeLongPress = false
     private var isDraggingHandle = false
     private var isDraggedMidScreen = false
+    private var dragStartWasLeft = isLeftSide
     private var hiddenForPad = false
 
     private val tabPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -76,6 +77,7 @@ class EdgeTrigger(
         if (!movedBeforeLongPress && !forwarding && !openedOnly && !hiddenForPad) {
             isDraggingHandle = true
             isDraggedMidScreen = false
+            dragStartWasLeft = isLeftSide
             downRawX = lastRawX
             downRawY = lastRawY
             startWinX = layoutParams.x
@@ -124,6 +126,11 @@ class EdgeTrigger(
         handler.removeCallbacks(longPressRunnable)
         edgeAnimator?.cancel()
         animate().cancel()
+    }
+
+    override fun onDetachedFromWindow() {
+        cancelTimers()
+        super.onDetachedFromWindow()
     }
 
     override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
@@ -297,7 +304,7 @@ class EdgeTrigger(
             }
             start()
         }
-        onHandleRepositioned(snapToLeft, yRatio)
+        onHandleRepositioned(dragStartWasLeft, snapToLeft, yRatio)
     }
 
     private fun safeUpdateLayout() {

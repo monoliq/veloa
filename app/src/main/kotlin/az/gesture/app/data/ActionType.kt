@@ -38,7 +38,13 @@ enum class ActionType(
     MEDIA_PREV(R.string.action_media_prev, R.drawable.ic_action_prev),
     OPEN_WIFI_SETTINGS(R.string.action_wifi_settings, R.drawable.ic_action_wifi),
     OPEN_BT_SETTINGS(R.string.action_bluetooth_settings, R.drawable.ic_action_bluetooth),
-    ROTATION_SETTINGS(R.string.action_rotation_settings, R.drawable.ic_action_rotation);
+    ROTATION_SETTINGS(R.string.action_rotation_settings, R.drawable.ic_action_rotation),
+    CAMERA(R.string.action_camera, R.drawable.ic_action_camera),
+    WEB_SEARCH(R.string.action_web_search, R.drawable.ic_action_web_search),
+    TOGGLE_VIBRATE(R.string.action_toggle_vibrate, R.drawable.ic_action_vibrate),
+    VOLUME_UP(R.string.action_volume_up, R.drawable.ic_action_volume_up),
+    VOLUME_DOWN(R.string.action_volume_down, R.drawable.ic_action_volume_down),
+    CLOCK_ALARM(R.string.action_clock_alarm, R.drawable.ic_action_alarm);
 
     companion object {
         fun safeValueOf(name: String?): ActionType {

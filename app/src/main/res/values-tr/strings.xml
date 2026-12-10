@@ -62,7 +62,7 @@
     <string name="stats_gestures_count">Kayıtlı hareketler: %1$d</string>
 
     <string name="about_dialog_title">Veloa Hakkında</string>
-    <string name="about_dialog_body">Veloa v1.2.18 — Sade tasarımlı, reklamsız hareket ve yan panel yardımcısı.\n\nYeni sistemlerde Erişilebilirlik engellenirse: Uygulama bilgisi → sağ üst ⋮ → Kısıtlı ayarlara izin ver.</string>
+    <string name="about_dialog_body">Veloa v1.3.0 — Sade tasarımlı, reklamsız hareket ve yan panel yardımcısı.\n\nYeni sistemlerde Erişilebilirlik engellenirse: Uygulama bilgisi → sağ üst ⋮ → Kısıtlı ayarlara izin ver.</string>
     <string name="ok">Tamam</string>
 
     <!-- Gestures Screen & Editor -->
@@ -230,4 +230,36 @@
     <string name="settings_contact_desc">Şikayet, görüş ve önerileriniz için e-posta yoluyla bizimle iletişime geçebilirsiniz.</string>
     <string name="settings_contact_subject">Veloa — Görüş ve Öneri</string>
     <string name="settings_contact_copied">E-posta adresi kopyalandı</string>
+
+    <!-- v1.3.0 Features -->
+    <string name="action_camera">Kamerayı aç</string>
+    <string name="action_web_search">Web araması</string>
+    <string name="action_toggle_vibrate">Sesli / Titreşim modu</string>
+    <string name="action_volume_up">Sesi artır</string>
+    <string name="action_volume_down">Sesi azalt</string>
+    <string name="action_clock_alarm">Alarmlar</string>
+    <string name="overlay_requires_accessibility">Bu işlem için Erişilebilirlik izni gereklidir</string>
+    <string name="overlay_app_not_installed">Uygulama cihazda bulunamadı</string>
+    <string name="overlay_mode_vibrate">Titreşim modu etkin</string>
+    <string name="overlay_mode_normal">Sesli mod etkin</string>
+    <string name="editor_max_actions_hint">Bir harekete en fazla %1$d işlem eklenebilir</string>
+    <string name="editor_conflict_warning">&quot;%1$s&quot; hareketine çok benziyor (%2$d%%)</string>
+    <string name="editor_chain_step">Adım %1$d</string>
+    <string name="editor_chain_delay">Adımlar arası gecikme: %1$d ms</string>
+    <string name="gestures_search_hint">Hareket veya uygulama ara...</string>
+    <string name="gestures_sort_default">Varsayılan</string>
+    <string name="gestures_sort_most_used">En çok kullanılan</string>
+    <string name="gestures_sort_az">A–Z</string>
+    <string name="settings_excluded_apps">Seçili uygulamalarda gizle</string>
+    <string name="settings_excluded_apps_desc">Oyunlarda veya seçilen uygulamalarda paneli gizler (Erişilebilirlik ile)</string>
+    <string name="settings_excluded_apps_count">%1$d uygulama seçildi</string>
+    <string name="settings_pad_hints">Panelde hızlı hareket ipuçları</string>
+    <string name="settings_pad_hints_desc">En çok kullanılan hareketleri tek dokunuşla açmak için panelin üstünde gösterir</string>
+    <string name="settings_backup_title">Yedekleme ve Geri Yükleme</string>
+    <string name="settings_backup_desc">Tüm hareketlerinizi, zincir işlemlerinizi ve ayarlarınızı JSON dosyasına aktarın veya geri yükleyin.</string>
+    <string name="settings_backup_export">Dışa aktar</string>
+    <string name="settings_backup_import">İçe aktar</string>
+    <string name="backup_export_success">Yedek dosyası kaydedildi</string>
+    <string name="backup_import_success">Geri yükleme tamamlandı (%1$d hareket)</string>
+    <string name="backup_error">Yedek dosyası okunurken veya yazılırken hata oluştu</string>
 </resources>

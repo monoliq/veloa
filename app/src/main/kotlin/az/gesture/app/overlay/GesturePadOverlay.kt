@@ -42,6 +42,7 @@ class GesturePadOverlay(
 
     private var dismissed = false
     private val matchPill: TextView
+    private val hintsContainer: LinearLayout?
     private val gestureOverlay: GestureOverlayView
 
     init {
@@ -78,14 +79,24 @@ class GesturePadOverlay(
                     if (repo.getSettings().haptics) {
                         performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
                     }
+                    hintsContainer?.visibility = View.GONE
                     matchPill.text = "✓ ${matched.name}"
+                    matchPill.alpha = 0f
+                    matchPill.scaleX = 0.86f
+                    matchPill.scaleY = 0.86f
                     matchPill.visibility = View.VISIBLE
+                    matchPill.animate()
+                        .alpha(1f)
+                        .scaleX(1f)
+                        .scaleY(1f)
+                        .setDuration(110L)
+                        .start()
                     handler.postDelayed({
                         if (!dismissed) {
                             dismissed = true
                             onShortcutMatched(matched)
                         }
-                    }, 110L)
+                    }, 120L)
                 } else {
                     val strokeLength = gesture.strokes.sumOf { it.length.toDouble() }
                     if (openedFromEdge && strokeLength < dp(56f).toDouble()) {
@@ -125,6 +136,70 @@ class GesturePadOverlay(
             topMargin = dp(48f)
         }
         addView(matchPill, matchPillLp)
+
+        var hintsLp: LayoutParams? = null
+        hintsContainer = if (settings.showPadHints) {
+            val topShortcuts = repo.getShortcuts()
+                .sortedByDescending { it.useCount }
+                .take(4)
+            if (topShortcuts.isNotEmpty()) {
+                LinearLayout(context).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER
+                    topShortcuts.forEachIndexed { idx, shortcut ->
+                        val chip = TextView(context).apply {
+                            text = shortcut.name
+                            maxLines = 1
+                            setTextColor(Color.parseColor("#E2E8F0"))
+                            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                            setPadding(dp(12f), dp(6f), dp(12f), dp(6f))
+                            background = GradientDrawable().apply {
+                                setColor(Color.argb(175, 22, 27, 36))
+                                cornerRadius = dp(18f).toFloat()
+                                setStroke(dp(1f), Color.argb(56, 255, 255, 255))
+                            }
+                            isClickable = true
+                            isFocusable = false
+                            setOnClickListener {
+                                if (!dismissed) {
+                                    if (repo.getSettings().haptics) {
+                                        performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+                                    }
+                                    dismissed = true
+                                    onShortcutMatched(shortcut)
+                                }
+                            }
+                        }
+                        addView(
+                            chip,
+                            LinearLayout.LayoutParams(
+                                LinearLayout.LayoutParams.WRAP_CONTENT,
+                                LinearLayout.LayoutParams.WRAP_CONTENT
+                            ).apply {
+                                if (idx > 0) marginStart = dp(8f)
+                            }
+                        )
+                    }
+                }.also { row ->
+                    val lp = LayoutParams(
+                        LayoutParams.WRAP_CONTENT,
+                        LayoutParams.WRAP_CONTENT,
+                        Gravity.TOP or Gravity.CENTER_HORIZONTAL
+                    ).apply {
+                        topMargin = dp(48f)
+                        marginStart = dp(16f)
+                        marginEnd = dp(16f)
+                    }
+                    hintsLp = lp
+                    addView(row, lp)
+                }
+            } else {
+                null
+            }
+        } else {
+            null
+        }
 
         val btnSize = dp(48f)
         val btnPadding = dp(12f)
@@ -194,6 +269,10 @@ class GesturePadOverlay(
             val sysBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             matchPillLp.topMargin = sysBars.top + dp(20f)
             matchPill.layoutParams = matchPillLp
+            hintsLp?.let { lp ->
+                lp.topMargin = sysBars.top + dp(16f)
+                hintsContainer?.layoutParams = lp
+            }
             stackLp.bottomMargin = sysBars.bottom + dp(28f)
             actionStack.layoutParams = stackLp
             insets

@@ -99,6 +99,7 @@ fun HomeScreen(
     var xiaomiPopupConfirmed by remember { mutableStateOf(repo.isXiaomiPopupConfirmed()) }
     var settings by remember { mutableStateOf(repo.getSettings()) }
     var shortcutsCount by remember { mutableIntStateOf(repo.getShortcuts().size) }
+    var totalLaunches by remember { mutableIntStateOf(repo.getTotalUseCount()) }
 
     val autoStartTarget = remember(context) { BackgroundPermissionHelper.resolveAutoStartTarget(context) }
     val hasXiaomiPopup = remember(context) { BackgroundPermissionHelper.hasXiaomiBackgroundPopupSetting(context) }
@@ -129,6 +130,7 @@ fun HomeScreen(
                 xiaomiPopupConfirmed = repo.isXiaomiPopupConfirmed()
                 settings = repo.getSettings()
                 shortcutsCount = repo.getShortcuts().size
+                totalLaunches = repo.getTotalUseCount()
                 if (resumedRunning || enabledInSystem || overlayGranted) {
                     VeloaKeepAliveService.start(context)
                     if (notificationGranted) {
@@ -173,6 +175,7 @@ fun HomeScreen(
         handlerType = settings.handlerType,
         sideTriggerMode = settings.sideTriggerMode,
         shortcutsCount = shortcutsCount,
+        totalLaunches = totalLaunches,
         showRestrictedHint = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !isServiceActive && !enabledInSystem,
         onRequestAccessibility = { BackgroundPermissionHelper.openAccessibilitySettings(context) },
         onRequestOverlay = { BackgroundPermissionHelper.openOverlayPermissionSettings(context) },
@@ -247,7 +250,8 @@ fun HomeContent(
     onSelectSideTriggerMode: (SideTriggerMode) -> Unit,
     onOpenGesturePad: () -> Unit,
     modifier: Modifier = Modifier,
-    listState: LazyListState = rememberLazyListState()
+    listState: LazyListState = rememberLazyListState(),
+    totalLaunches: Int = 0
 ) {
     LazyColumn(
         state = listState,
@@ -283,8 +287,9 @@ fun HomeContent(
                         Canvas(modifier = Modifier.size(8.dp)) {
                             drawCircle(color = dotColor)
                         }
+                        val countLabel = stringResource(R.string.stats_gestures_count, shortcutsCount)
                         Text(
-                            text = stringResource(R.string.stats_gestures_count, shortcutsCount),
+                            text = if (totalLaunches > 0) "$countLabel · ${totalLaunches}×" else countLabel,
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

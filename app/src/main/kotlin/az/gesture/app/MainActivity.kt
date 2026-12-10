@@ -485,7 +485,8 @@ private fun AppRoot(
                         colorTheme = colorTheme,
                         onThemeModeChange = onThemeModeChange,
                         onColorThemeChange = onColorThemeChange,
-                        listState = settingsListState
+                        listState = settingsListState,
+                        onDataRestored = onGesturesChanged
                     )
                 }
             }

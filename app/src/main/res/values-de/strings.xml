@@ -62,7 +62,7 @@
     <string name="stats_gestures_count">Gespeicherte Gesten: %1$d</string>
 
     <string name="about_dialog_title">Über Veloa</string>
-    <string name="about_dialog_body">Veloa v1.2.18 — Minimalistischer, werbefreier Gesten- und Seitenleisten-Assistent.\n\nFalls die Bedienungshilfe blockiert ist: App-Info → oben rechts ⋮ → Eingeschränkte Einstellungen zulassen.</string>
+    <string name="about_dialog_body">Veloa v1.3.0 — Minimalistischer, werbefreier Gesten- und Seitenleisten-Assistent.\n\nFalls die Bedienungshilfe blockiert ist: App-Info → oben rechts ⋮ → Eingeschränkte Einstellungen zulassen.</string>
     <string name="ok">Verstanden</string>
 
     <!-- Gestures Screen & Editor -->
@@ -230,4 +230,36 @@
     <string name="settings_contact_desc">Kontaktieren Sie uns per E-Mail für Feedback, Vorschläge oder Fehlermeldungen.</string>
     <string name="settings_contact_subject">Veloa — Feedback &amp; Support</string>
     <string name="settings_contact_copied">E-Mail-Adresse kopiert</string>
+
+    <!-- v1.3.0 Features -->
+    <string name="action_camera">Kamera öffnen</string>
+    <string name="action_web_search">Websuche</string>
+    <string name="action_toggle_vibrate">Ton / Vibration umschalten</string>
+    <string name="action_volume_up">Lauter</string>
+    <string name="action_volume_down">Leiser</string>
+    <string name="action_clock_alarm">Wecker</string>
+    <string name="overlay_requires_accessibility">Für diese Aktion ist die Bedienungshilfe erforderlich</string>
+    <string name="overlay_app_not_installed">App ist nicht installiert</string>
+    <string name="overlay_mode_vibrate">Vibrationsmodus aktiviert</string>
+    <string name="overlay_mode_normal">Tonmodus aktiviert</string>
+    <string name="editor_max_actions_hint">Maximal %1$d Aktionen pro Geste möglich</string>
+    <string name="editor_conflict_warning">Sehr ähnlich zu „%1$s“ (%2$d%%)</string>
+    <string name="editor_chain_step">Schritt %1$d</string>
+    <string name="editor_chain_delay">Verzögerung zwischen Schritten: %1$d ms</string>
+    <string name="gestures_search_hint">Gesten oder Apps suchen...</string>
+    <string name="gestures_sort_default">Standard</string>
+    <string name="gestures_sort_most_used">Häufig genutzt</string>
+    <string name="gestures_sort_az">A–Z</string>
+    <string name="settings_excluded_apps">In ausgewählten Apps ausblenden</string>
+    <string name="settings_excluded_apps_desc">Leiste in Spielen oder gewählten Apps ausblenden (erfordert Bedienungshilfe)</string>
+    <string name="settings_excluded_apps_count">%1$d Apps ausgewählt</string>
+    <string name="settings_pad_hints">Schnellstart-Chips im Gestenfeld</string>
+    <string name="settings_pad_hints_desc">Häufigste Gesten oben im Feld für Direktstart anzeigen</string>
+    <string name="settings_backup_title">Sicherung &amp; Wiederherstellung</string>
+    <string name="settings_backup_desc">Exportiere alle Gesten, Aktionsketten und Einstellungen als JSON oder stelle sie wieder her.</string>
+    <string name="settings_backup_export">Exportieren</string>
+    <string name="settings_backup_import">Importieren</string>
+    <string name="backup_export_success">Sicherung gespeichert</string>
+    <string name="backup_import_success">Wiederherstellung abgeschlossen (%1$d Gesten)</string>
+    <string name="backup_error">Sicherungsdatei konnte nicht gelesen oder geschrieben werden</string>
 </resources>

@@ -62,7 +62,7 @@
     <string name="stats_gestures_count">Gestes enregistrés : %1$d</string>
 
     <string name="about_dialog_title">À propos de Veloa</string>
-    <string name="about_dialog_body">Veloa v1.2.18 — Assistant minimaliste et sans publicité pour gestes et panneau latéral.\n\nSi l\'accessibilité est restreinte : Infos appli → en haut à droite ⋮ → Autoriser les paramètres restreints.</string>
+    <string name="about_dialog_body">Veloa v1.3.0 — Assistant minimaliste et sans publicité pour gestes et panneau latéral.\n\nSi l\'accessibilité est restreinte : Infos appli → en haut à droite ⋮ → Autoriser les paramètres restreints.</string>
     <string name="ok">D\'accord</string>
 
     <!-- Gestures Screen & Editor -->
@@ -230,4 +230,36 @@
     <string name="settings_contact_desc">Contactez-nous par e-mail pour vos remarques, suggestions ou signalements.</string>
     <string name="settings_contact_subject">Veloa — Commentaires et assistance</string>
     <string name="settings_contact_copied">Adresse e-mail copiée</string>
+
+    <!-- v1.3.0 Features -->
+    <string name="action_camera">Ouvrir l\'appareil photo</string>
+    <string name="action_web_search">Recherche Web</string>
+    <string name="action_toggle_vibrate">Sonnerie / Vibreur</string>
+    <string name="action_volume_up">Augmenter le volume</string>
+    <string name="action_volume_down">Baisser le volume</string>
+    <string name="action_clock_alarm">Alarmes</string>
+    <string name="overlay_requires_accessibility">L\'autorisation d\'accessibilité est requise pour cette action</string>
+    <string name="overlay_app_not_installed">Application non installée</string>
+    <string name="overlay_mode_vibrate">Mode vibreur activé</string>
+    <string name="overlay_mode_normal">Mode sonnerie activé</string>
+    <string name="editor_max_actions_hint">Jusqu\'à %1$d actions par geste</string>
+    <string name="editor_conflict_warning">Très similaire à « %1$s » (%2$d%%)</string>
+    <string name="editor_chain_step">Étape %1$d</string>
+    <string name="editor_chain_delay">Délai entre les étapes : %1$d ms</string>
+    <string name="gestures_search_hint">Rechercher gestes ou applications...</string>
+    <string name="gestures_sort_default">Par défaut</string>
+    <string name="gestures_sort_most_used">Plus utilisés</string>
+    <string name="gestures_sort_az">A–Z</string>
+    <string name="settings_excluded_apps">Masquer dans les apps sélectionnées</string>
+    <string name="settings_excluded_apps_desc">Masquer le panneau dans les jeux ou apps choisies (nécessite Accessibilité)</string>
+    <string name="settings_excluded_apps_count">%1$d apps sélectionnées</string>
+    <string name="settings_pad_hints">Raccourcis rapides sur le panneau</string>
+    <string name="settings_pad_hints_desc">Afficher les gestes favoris en haut du panneau pour un lancement rapide</string>
+    <string name="settings_backup_title">Sauvegarde et restauration</string>
+    <string name="settings_backup_desc">Exportez vos gestes, chaînes d\'actions et paramètres en JSON ou restaurez-les.</string>
+    <string name="settings_backup_export">Exporter</string>
+    <string name="settings_backup_import">Importer</string>
+    <string name="backup_export_success">Sauvegarde enregistrée</string>
+    <string name="backup_import_success">Restauration terminée (%1$d gestes)</string>
+    <string name="backup_error">Impossible de lire ou d\'écrire le fichier de sauvegarde</string>
 </resources>

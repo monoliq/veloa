@@ -99,6 +99,7 @@ class FloatingButton(
 
     private fun performHapticIfEnabled() {
         if (settings.haptics) {
+            @Suppress("DEPRECATION")
             performHapticFeedback(
                 HapticFeedbackConstants.VIRTUAL_KEY,
                 HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING
@@ -117,6 +118,12 @@ class FloatingButton(
         pendingSingleTap?.let { handler.removeCallbacks(it) }
         pendingSingleTap = null
         edgeAnimator?.cancel()
+        animate().cancel()
+    }
+
+    override fun onDetachedFromWindow() {
+        cancelTimers()
+        super.onDetachedFromWindow()
     }
 
     override fun onDraw(canvas: Canvas) {

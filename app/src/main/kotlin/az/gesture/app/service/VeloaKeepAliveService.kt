@@ -65,10 +65,8 @@ class VeloaKeepAliveService : Service() {
     private var suppressSelfSidePrefRefresh = false
 
     private val prefListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-        if (key != "button_x_ratio" &&
-            key != "button_y_ratio" &&
-            key != "sensitivity_percent" &&
-            key != "direction_priority" &&
+        if (key != null &&
+            key in Repo.OVERLAY_AFFECTING_PREF_KEYS &&
             !(suppressSelfSidePrefRefresh && (key == "side_location" || key == "edge_side"))
         ) {
             mainHandler.post {
@@ -543,8 +541,8 @@ class VeloaKeepAliveService : Service() {
                 val action = if (cancelled) MotionEvent.ACTION_CANCEL else MotionEvent.ACTION_UP
                 gesturePadOverlay?.forwardTouchEvent(action, rawX, rawY, downTime, eventTime)
             },
-            onHandleRepositioned = { newIsLeft, newLocationRatio ->
-                handleFallbackSideRepositioned(strip, originalWasLeft = isLeft, newIsLeft = newIsLeft, newLocationRatio = newLocationRatio)
+            onHandleRepositioned = { wasLeft, newIsLeft, newLocationRatio ->
+                handleFallbackSideRepositioned(strip, originalWasLeft = wasLeft, newIsLeft = newIsLeft, newLocationRatio = newLocationRatio)
             }
         ).apply {
             applyStyle(colorInt, transparency)
@@ -624,6 +622,7 @@ class VeloaKeepAliveService : Service() {
                 onDismiss = { hideFallbackGesturePad() },
                 onShortcutMatched = { shortcut ->
                     hideFallbackGesturePad()
+                    repo.recordShortcutUsage(shortcut.id)
                     fallbackExecutor.executeChain(shortcut.actions, shortcut.delayMs, initialDelayMs = 130L)
                 },
                 onOpenApp = { openVeloaApp() }

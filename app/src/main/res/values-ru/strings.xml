@@ -62,7 +62,7 @@
     <string name="stats_gestures_count">Сохранённых жестов: %1$d</string>
 
     <string name="about_dialog_title">О приложении Veloa</string>
-    <string name="about_dialog_body">Veloa v1.2.18 — Минималистичный помощник жестов и боковой панели без рекламы.\n\nЕсли спец. возможности заблокированы: О приложении → вверху справа ⋮ → Разрешить ограниченные настройки.</string>
+    <string name="about_dialog_body">Veloa v1.3.0 — Минималистичный помощник жестов и боковой панели без рекламы.\n\nЕсли спец. возможности заблокированы: О приложении → вверху справа ⋮ → Разрешить ограниченные настройки.</string>
     <string name="ok">Хорошо</string>
 
     <!-- Gestures Screen & Editor -->
@@ -230,4 +230,36 @@
     <string name="settings_contact_desc">Свяжитесь с нами по электронной почте для отзывов, предложений или сообщений об ошибках.</string>
     <string name="settings_contact_subject">Veloa — Отзывы и поддержка</string>
     <string name="settings_contact_copied">Электронная почта скопирована</string>
+
+    <!-- v1.3.0 Features -->
+    <string name="action_camera">Открыть камеру</string>
+    <string name="action_web_search">Поиск в интернете</string>
+    <string name="action_toggle_vibrate">Звук / Вибрация</string>
+    <string name="action_volume_up">Увеличить громкость</string>
+    <string name="action_volume_down">Уменьшить громкость</string>
+    <string name="action_clock_alarm">Будильник</string>
+    <string name="overlay_requires_accessibility">Для этого действия требуется разрешение Спец. возможностей</string>
+    <string name="overlay_app_not_installed">Приложение не установлено</string>
+    <string name="overlay_mode_vibrate">Включен режим вибрации</string>
+    <string name="overlay_mode_normal">Включен обычный режим звука</string>
+    <string name="editor_max_actions_hint">Максимум %1$d действий в одной цепочке</string>
+    <string name="editor_conflict_warning">Очень похоже на «%1$s» (%2$d%%)</string>
+    <string name="editor_chain_step">Шаг %1$d</string>
+    <string name="editor_chain_delay">Задержка между шагами: %1$d мс</string>
+    <string name="gestures_search_hint">Поиск жестов или приложений...</string>
+    <string name="gestures_sort_default">По умолчанию</string>
+    <string name="gestures_sort_most_used">Частые</string>
+    <string name="gestures_sort_az">А–Я</string>
+    <string name="settings_excluded_apps">Скрывать в выбранных приложениях</string>
+    <string name="settings_excluded_apps_desc">Автоматически скрывать панель в играх и выбранных приложениях</string>
+    <string name="settings_excluded_apps_count">Выбрано приложений: %1$d</string>
+    <string name="settings_pad_hints">Быстрые подсказки на панели жестов</string>
+    <string name="settings_pad_hints_desc">Показывать частые жесты сверху панели для запуска в одно касание</string>
+    <string name="settings_backup_title">Резервное копирование</string>
+    <string name="settings_backup_desc">Экспортируйте все жесты, цепочки действий и настройки в JSON или восстановите их.</string>
+    <string name="settings_backup_export">Экспорт</string>
+    <string name="settings_backup_import">Импорт</string>
+    <string name="backup_export_success">Резервная копия сохранена</string>
+    <string name="backup_import_success">Восстановлено жестов: %1$d</string>
+    <string name="backup_error">Ошибка чтения или записи файла резервной копии</string>
 </resources>

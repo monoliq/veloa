@@ -62,7 +62,7 @@
     <string name="stats_gestures_count">Saved gestures: %1$d</string>
 
     <string name="about_dialog_title">About Veloa</string>
-    <string name="about_dialog_body">Veloa v1.2.18 — Minimalist, ad-free gesture launcher and side panel assistant.\n\nIf Accessibility is restricted on newer devices: App info → top-right ⋮ → Allow restricted settings.</string>
+    <string name="about_dialog_body">Veloa v1.3.0 — Minimalist, ad-free gesture launcher and side panel assistant.\n\nIf Accessibility is restricted on newer devices: App info → top-right ⋮ → Allow restricted settings.</string>
     <string name="ok">OK</string>
 
     <!-- Gestures Screen & Editor -->
@@ -230,4 +230,36 @@
     <string name="settings_contact_desc">Contact us via email for feedback, suggestions, or issue reports.</string>
     <string name="settings_contact_subject">Veloa — Feedback &amp; Support</string>
     <string name="settings_contact_copied">Email address copied</string>
+
+    <!-- v1.3.0 Features -->
+    <string name="action_camera">Open camera</string>
+    <string name="action_web_search">Web search</string>
+    <string name="action_toggle_vibrate">Toggle sound / vibrate</string>
+    <string name="action_volume_up">Volume up</string>
+    <string name="action_volume_down">Volume down</string>
+    <string name="action_clock_alarm">Alarms &amp; clock</string>
+    <string name="overlay_requires_accessibility">Accessibility permission is required for this action</string>
+    <string name="overlay_app_not_installed">App is not installed on this device</string>
+    <string name="overlay_mode_vibrate">Vibrate mode enabled</string>
+    <string name="overlay_mode_normal">Sound mode enabled</string>
+    <string name="editor_max_actions_hint">Up to %1$d actions can be chained per gesture</string>
+    <string name="editor_conflict_warning">Very similar to &quot;%1$s&quot; (%2$d%%)</string>
+    <string name="editor_chain_step">Step %1$d</string>
+    <string name="editor_chain_delay">Delay between steps: %1$d ms</string>
+    <string name="gestures_search_hint">Search gestures or apps...</string>
+    <string name="gestures_sort_default">Default</string>
+    <string name="gestures_sort_most_used">Most used</string>
+    <string name="gestures_sort_az">A–Z</string>
+    <string name="settings_excluded_apps">Hide in selected apps</string>
+    <string name="settings_excluded_apps_desc">Auto-hide handles inside games or chosen apps (requires Accessibility)</string>
+    <string name="settings_excluded_apps_count">%1$d apps selected</string>
+    <string name="settings_pad_hints">Quick-launch chips on gesture pad</string>
+    <string name="settings_pad_hints_desc">Show top used gestures at the top of the gesture pad for one-tap launch</string>
+    <string name="settings_backup_title">Backup &amp; Restore</string>
+    <string name="settings_backup_desc">Export all your gestures, action chains, and settings to a JSON file or restore anytime.</string>
+    <string name="settings_backup_export">Export</string>
+    <string name="settings_backup_import">Import</string>
+    <string name="backup_export_success">Backup saved successfully</string>
+    <string name="backup_import_success">Restore complete (%1$d gestures)</string>
+    <string name="backup_error">Could not read or write backup file</string>
 </resources>

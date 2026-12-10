@@ -216,7 +216,7 @@ object AppUpdateChecker {
                 break
             }
 
-            val total = conn!!.contentLengthLong.takeIf { it > 0L } ?: release.apkSizeBytes
+            val total = conn.contentLengthLong.takeIf { it > 0L } ?: release.apkSizeBytes
             onProgress(0L, total)
 
             conn.inputStream.use { input ->

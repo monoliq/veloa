@@ -34,6 +34,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -42,6 +43,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -60,6 +62,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -73,6 +76,7 @@ import az.gesture.app.data.GestureAction
 import az.gesture.app.data.Repo
 import az.gesture.app.data.Shortcut
 import az.gesture.app.service.GestureAccessibilityService
+import az.gesture.app.service.VeloaKeepAliveService
 import az.gesture.app.ui.components.ActionIcon
 import az.gesture.app.ui.components.ActionPickerDialog
 import az.gesture.app.ui.components.AppPickerDialog
@@ -81,6 +85,9 @@ import az.gesture.app.ui.components.resolveAppLabel
 import az.gesture.app.ui.theme.GestureTheme
 import kotlinx.coroutines.launch
 import kotlin.math.hypot
+import kotlin.math.roundToInt
+
+private const val MAX_CHAIN_ACTIONS = 5
 
 data class TimedStrokePoint(
     val x: Float,
@@ -119,18 +126,23 @@ fun GestureEditorScreen(
     onSaved: () -> Unit
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     val settings = remember { repo.getSettings() }
 
     var name by remember(editingShortcut) { mutableStateOf(editingShortcut?.name ?: "") }
     var lastAutoName by remember(editingShortcut) { mutableStateOf("") }
-    var selectedAction by remember(editingShortcut) {
-        mutableStateOf(editingShortcut?.actions?.firstOrNull())
+    var selectedActions by remember(editingShortcut) {
+        mutableStateOf(editingShortcut?.actions.orEmpty())
+    }
+    var delayMs by remember(editingShortcut) {
+        mutableIntStateOf((editingShortcut?.delayMs ?: 350).coerceIn(150, 1500))
     }
     var completedStrokes by remember(editingShortcut) { mutableStateOf<List<List<TimedStrokePoint>>>(emptyList()) }
     var activeStroke by remember(editingShortcut) { mutableStateOf<List<TimedStrokePoint>>(emptyList()) }
     var drawnGesture by remember(editingShortcut) { mutableStateOf<Gesture?>(null) }
+    var conflictWarning by remember(editingShortcut) { mutableStateOf<String?>(null) }
     var showActionPicker by remember { mutableStateOf(false) }
     var showQuickAppPicker by remember { mutableStateOf(false) }
 
@@ -139,16 +151,26 @@ fun GestureEditorScreen(
         editingShortcut?.let { repo.getGestureThumbnail(it.id, 300, 300, strokeColor)?.asImageBitmap() }
     }
 
+    fun appendAction(chosen: GestureAction, autoLabel: String) {
+        if (selectedActions.size >= MAX_CHAIN_ACTIONS) {
+            scope.launch {
+                snackbarHostState.showSnackbar(resources.getString(R.string.editor_max_actions_hint, MAX_CHAIN_ACTIONS))
+            }
+            return
+        }
+        selectedActions = selectedActions + chosen
+        if (name.isBlank() || name == lastAutoName) {
+            name = autoLabel
+            lastAutoName = autoLabel
+        }
+    }
+
     if (showQuickAppPicker) {
         AppPickerDialog(
             onDismiss = { showQuickAppPicker = false },
             onAppSelected = { pkg ->
-                selectedAction = GestureAction(ActionType.LAUNCH_APP, pkg)
                 val appLabel = resolveAppLabel(context, pkg) ?: ""
-                if (name.isBlank() || name == lastAutoName) {
-                    name = appLabel
-                    lastAutoName = appLabel
-                }
+                appendAction(GestureAction(ActionType.LAUNCH_APP, pkg), appLabel)
                 showQuickAppPicker = false
             }
         )
@@ -160,16 +182,12 @@ fun GestureEditorScreen(
             includeOpenPad = false,
             onDismiss = { showActionPicker = false },
             onActionSelected = { chosen ->
-                selectedAction = chosen
                 val actionLabel = if (chosen.type == ActionType.LAUNCH_APP) {
                     resolveAppLabel(context, chosen.param) ?: ""
                 } else {
-                    context.getString(chosen.type.labelRes)
+                    resources.getString(chosen.type.labelRes)
                 }
-                if (name.isBlank() || name == lastAutoName) {
-                    name = actionLabel
-                    lastAutoName = actionLabel
-                }
+                appendAction(chosen, actionLabel)
                 showActionPicker = false
             }
         )
@@ -186,12 +204,18 @@ fun GestureEditorScreen(
         }
     }
 
+    val labeledActions = remember(selectedActions) {
+        selectedActions.map { it to formatActionLabel(context, it) }
+    }
+
     GestureEditorContent(
         isEditing = editingShortcut != null,
         name = name,
         onNameChange = { name = it },
-        selectedAction = selectedAction,
-        selectedActionLabel = selectedAction?.let { formatActionLabel(context, it) },
+        selectedActions = labeledActions,
+        delayMs = delayMs,
+        onDelayChange = { delayMs = it },
+        conflictWarning = conflictWarning,
         strokes = allOffsets,
         hasDrawnStroke = drawnGesture != null,
         existingThumb = existingThumb,
@@ -203,6 +227,7 @@ fun GestureEditorScreen(
             editingShortcut?.let {
                 repo.deleteShortcut(it.id)
                 GestureAccessibilityService.instance?.refreshOverlays()
+                VeloaKeepAliveService.instance?.syncFallbackOverlays()
                 onSaved()
             }
         },
@@ -210,14 +235,20 @@ fun GestureEditorScreen(
             completedStrokes = emptyList()
             activeStroke = emptyList()
             drawnGesture = null
+            conflictWarning = null
         },
-        onClearAction = { selectedAction = null },
+        onRemoveActionAt = { index ->
+            if (index in selectedActions.indices) {
+                selectedActions = selectedActions.filterIndexed { i, _ -> i != index }
+            }
+        },
         onPickApp = { showQuickAppPicker = true },
         onPickOtherAction = { showActionPicker = true },
         onStrokeStart = { pt ->
             if (!settings.multiStroke) {
                 completedStrokes = emptyList()
                 drawnGesture = null
+                conflictWarning = null
             }
             activeStroke = listOf(pt)
         },
@@ -234,31 +265,45 @@ fun GestureEditorScreen(
             if (finished.size >= 2 && strokePathLength(finished) >= 12f) {
                 val updated = completedStrokes + listOf(finished)
                 completedStrokes = updated
-                drawnGesture = buildAndroidGesture(updated)
+                val built = buildAndroidGesture(updated)
+                drawnGesture = built
+                val conflict = built?.let {
+                    repo.findConflictingShortcut(it, excludeId = editingShortcut?.id)
+                }
+                conflictWarning = conflict?.shortcut?.let { other ->
+                    resources.getString(
+                        R.string.editor_conflict_warning,
+                        other.name,
+                        (conflict.bestScore * 100.0).roundToInt()
+                    )
+                }
             }
         },
         onSave = {
             val trimmedName = name.trim()
             val finalGesture = drawnGesture
-            val action = selectedAction
             when {
                 trimmedName.isEmpty() -> {
-                    scope.launch { snackbarHostState.showSnackbar(context.getString(R.string.editor_error_name)) }
+                    scope.launch { snackbarHostState.showSnackbar(resources.getString(R.string.editor_error_name)) }
                 }
                 editingShortcut == null && finalGesture == null -> {
-                    scope.launch { snackbarHostState.showSnackbar(context.getString(R.string.editor_error_draw)) }
+                    scope.launch { snackbarHostState.showSnackbar(resources.getString(R.string.editor_error_draw)) }
                 }
-                action == null -> {
-                    scope.launch { snackbarHostState.showSnackbar(context.getString(R.string.editor_error_actions)) }
+                selectedActions.isEmpty() -> {
+                    scope.launch { snackbarHostState.showSnackbar(resources.getString(R.string.editor_error_actions)) }
                 }
                 else -> {
                     val shortcut = Shortcut(
                         id = editingShortcut?.id ?: java.util.UUID.randomUUID().toString(),
                         name = trimmedName,
-                        actions = listOf(action)
+                        actions = selectedActions,
+                        delayMs = delayMs,
+                        useCount = editingShortcut?.useCount ?: 0,
+                        lastUsedAt = editingShortcut?.lastUsedAt ?: 0L
                     )
                     repo.saveShortcut(shortcut, finalGesture)
                     GestureAccessibilityService.instance?.refreshOverlays()
+                    VeloaKeepAliveService.instance?.syncFallbackOverlays()
                     onSaved()
                 }
             }
@@ -272,8 +317,10 @@ fun GestureEditorContent(
     isEditing: Boolean,
     name: String,
     onNameChange: (String) -> Unit,
-    selectedAction: GestureAction?,
-    selectedActionLabel: String?,
+    selectedActions: List<Pair<GestureAction, String>>,
+    delayMs: Int,
+    onDelayChange: (Int) -> Unit,
+    conflictWarning: String?,
     strokes: List<List<Offset>>,
     hasDrawnStroke: Boolean,
     existingThumb: ImageBitmap?,
@@ -283,7 +330,7 @@ fun GestureEditorContent(
     onBack: () -> Unit,
     onDelete: () -> Unit,
     onClearDrawing: () -> Unit,
-    onClearAction: () -> Unit,
+    onRemoveActionAt: (Int) -> Unit,
     onPickApp: () -> Unit,
     onPickOtherAction: () -> Unit,
     onStrokeStart: (TimedStrokePoint) -> Unit,
@@ -370,7 +417,32 @@ fun GestureEditorContent(
                 onStrokeEnd = onStrokeEnd
             )
 
-            if (hasDrawnStroke) {
+            if (conflictWarning != null) {
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = Color(0xFFFACC15).copy(alpha = 0.14f),
+                    border = BorderStroke(0.9.dp, Color(0xFFFACC15).copy(alpha = 0.55f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_warning),
+                            contentDescription = null,
+                            tint = Color(0xFFFACC15),
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Text(
+                            text = conflictWarning,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                }
+            } else if (hasDrawnStroke) {
                 Surface(
                     shape = RoundedCornerShape(12.dp),
                     color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
@@ -396,6 +468,7 @@ fun GestureEditorContent(
             ) {
                 FilledTonalButton(
                     onClick = onPickApp,
+                    enabled = selectedActions.size < MAX_CHAIN_ACTIONS,
                     shape = RoundedCornerShape(16.dp),
                     modifier = Modifier
                         .weight(1f)
@@ -412,6 +485,7 @@ fun GestureEditorContent(
 
                 OutlinedButton(
                     onClick = onPickOtherAction,
+                    enabled = selectedActions.size < MAX_CHAIN_ACTIONS,
                     shape = RoundedCornerShape(16.dp),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     modifier = Modifier
@@ -428,54 +502,107 @@ fun GestureEditorContent(
                 }
             }
 
-            Text(
-                text = stringResource(R.string.editor_selected_action),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = stringResource(R.string.editor_selected_action),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold
+                )
+                if (selectedActions.isNotEmpty()) {
+                    Text(
+                        text = "${selectedActions.size}/$MAX_CHAIN_ACTIONS",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
 
-            if (selectedAction != null && selectedActionLabel != null) {
-                Card(
-                    shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outlineVariant)
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f),
-                            modifier = Modifier.size(40.dp)
+            if (selectedActions.isNotEmpty()) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    selectedActions.forEachIndexed { idx, (action, label) ->
+                        Card(
+                            shape = RoundedCornerShape(20.dp),
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                            border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outlineVariant)
                         ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                ActionIcon(
-                                    type = selectedAction.type,
-                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    modifier = Modifier.size(20.dp)
-                                )
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Surface(
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f),
+                                    modifier = Modifier.size(40.dp)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        ActionIcon(
+                                            type = action.type,
+                                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                    }
+                                }
+                                Spacer(Modifier.width(12.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    if (selectedActions.size > 1) {
+                                        Text(
+                                            text = stringResource(R.string.editor_chain_step, idx + 1),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                    }
+                                    Text(
+                                        text = label,
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                                IconButton(
+                                    onClick = { onRemoveActionAt(idx) },
+                                    modifier = Modifier.size(34.dp)
+                                ) {
+                                    Icon(
+                                        painter = painterResource(R.drawable.ic_close),
+                                        contentDescription = stringResource(R.string.editor_delete),
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
                             }
                         }
-                        Spacer(Modifier.width(12.dp))
-                        Text(
-                            text = selectedActionLabel,
-                            style = MaterialTheme.typography.bodyLarge,
-                            modifier = Modifier.weight(1f),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        IconButton(
-                            onClick = onClearAction,
-                            modifier = Modifier.size(34.dp)
+                    }
+
+                    if (selectedActions.size > 1) {
+                        Surface(
+                            shape = RoundedCornerShape(18.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainerLow,
+                            border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outlineVariant),
+                            modifier = Modifier.fillMaxWidth()
                         ) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_close),
-                                contentDescription = stringResource(R.string.editor_delete),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                            Column(
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.editor_chain_delay, delayMs),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Slider(
+                                    value = delayMs.toFloat(),
+                                    onValueChange = { v ->
+                                        val snapped = ((v / 50f).roundToInt() * 50).coerceIn(150, 1500)
+                                        onDelayChange(snapped)
+                                    },
+                                    valueRange = 150f..1500f
+                                )
+                            }
                         }
                     }
                 }
@@ -685,8 +812,10 @@ fun GestureEditorPreview() {
             isEditing = true,
             name = "Instagram",
             onNameChange = {},
-            selectedAction = GestureAction(ActionType.LAUNCH_APP, "com.instagram.android"),
-            selectedActionLabel = "Launch app: Instagram",
+            selectedActions = listOf(GestureAction(ActionType.LAUNCH_APP, "com.instagram.android") to "Launch app: Instagram"),
+            delayMs = 350,
+            onDelayChange = {},
+            conflictWarning = null,
             strokes = listOf(
                 listOf(
                     Offset(340f, 120f),
@@ -702,7 +831,7 @@ fun GestureEditorPreview() {
             onBack = {},
             onDelete = {},
             onClearDrawing = {},
-            onClearAction = {},
+            onRemoveActionAt = {},
             onPickApp = {},
             onPickOtherAction = {},
             onStrokeStart = {},

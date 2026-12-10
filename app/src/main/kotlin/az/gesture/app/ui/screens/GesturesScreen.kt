@@ -27,9 +27,11 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -60,6 +62,12 @@ import az.gesture.app.ui.components.ScrollSafeGestureOverlayView
 import az.gesture.app.ui.components.formatActionLabel
 import kotlin.math.roundToInt
 
+private enum class GestureSortMode {
+    DEFAULT,
+    MOST_USED,
+    ALPHABETICAL
+}
+
 @Composable
 fun GesturesScreen(
     repo: Repo,
@@ -75,6 +83,27 @@ fun GesturesScreen(
     val shortcuts = remember(refreshKey) { repo.getShortcuts() }
     val strokeColor = settings.gestureColor
     var showTestDialog by remember { mutableStateOf(false) }
+    var searchQuery by remember { mutableStateOf("") }
+    var sortMode by remember { mutableStateOf(GestureSortMode.DEFAULT) }
+
+    val displayedShortcuts = remember(shortcuts, searchQuery, sortMode) {
+        val filtered = if (searchQuery.isBlank()) {
+            shortcuts
+        } else {
+            val q = searchQuery.trim()
+            shortcuts.filter { sc ->
+                sc.name.contains(q, ignoreCase = true) ||
+                    sc.actions.any { act -> formatActionLabel(context, act).contains(q, ignoreCase = true) }
+            }
+        }
+        when (sortMode) {
+            GestureSortMode.DEFAULT -> filtered
+            GestureSortMode.MOST_USED -> filtered.sortedWith(
+                compareByDescending<Shortcut> { it.useCount }.thenByDescending { it.lastUsedAt }
+            )
+            GestureSortMode.ALPHABETICAL -> filtered.sortedBy { it.name.lowercase() }
+        }
+    }
 
     if (showTestDialog) {
         TestRecognitionDialog(
@@ -155,12 +184,67 @@ fun GesturesScreen(
                 }
             }
         } else {
-            items(shortcuts, key = { it.id }) { shortcut ->
+            if (shortcuts.size >= 4) {
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(
+                            value = searchQuery,
+                            onValueChange = { searchQuery = it },
+                            singleLine = true,
+                            leadingIcon = {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_search),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            },
+                            trailingIcon = if (searchQuery.isNotEmpty()) {
+                                {
+                                    IconButton(onClick = { searchQuery = "" }) {
+                                        Icon(
+                                            painter = painterResource(R.drawable.ic_close),
+                                            contentDescription = null,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                    }
+                                }
+                            } else {
+                                null
+                            },
+                            placeholder = { Text(stringResource(R.string.gestures_search_hint)) },
+                            shape = RoundedCornerShape(16.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            FilterChip(
+                                selected = sortMode == GestureSortMode.DEFAULT,
+                                onClick = { sortMode = GestureSortMode.DEFAULT },
+                                label = { Text(stringResource(R.string.gestures_sort_default)) }
+                            )
+                            FilterChip(
+                                selected = sortMode == GestureSortMode.MOST_USED,
+                                onClick = { sortMode = GestureSortMode.MOST_USED },
+                                label = { Text(stringResource(R.string.gestures_sort_most_used)) }
+                            )
+                            FilterChip(
+                                selected = sortMode == GestureSortMode.ALPHABETICAL,
+                                onClick = { sortMode = GestureSortMode.ALPHABETICAL },
+                                label = { Text(stringResource(R.string.gestures_sort_az)) }
+                            )
+                        }
+                    }
+                }
+            }
+
+            items(displayedShortcuts, key = { it.id }) { shortcut ->
                 val thumb = remember(shortcut.id, refreshKey, strokeColor) {
                     repo.getGestureThumbnail(shortcut.id, 112, 112, strokeColor)?.asImageBitmap()
                 }
                 val actionText = remember(shortcut, refreshKey) {
-                    shortcut.actions.firstOrNull()?.let { formatActionLabel(context, it) } ?: ""
+                    shortcut.actions.joinToString(" → ") { formatActionLabel(context, it) }
                 }
 
                 Card(
@@ -206,13 +290,32 @@ fun GesturesScreen(
                         Spacer(Modifier.width(16.dp))
 
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = shortcut.name,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Medium,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(
+                                    text = shortcut.name,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Medium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f, fill = false)
+                                )
+                                if (shortcut.useCount > 0) {
+                                    Surface(
+                                        shape = RoundedCornerShape(10.dp),
+                                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
+                                    ) {
+                                        Text(
+                                            text = "${shortcut.useCount}×",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                                        )
+                                    }
+                                }
+                            }
                             if (actionText.isNotEmpty()) {
                                 Text(
                                     text = actionText,
@@ -280,8 +383,8 @@ private fun TestRecognitionDialog(
     multiStroke: Boolean,
     onDismiss: () -> Unit
 ) {
-    val context = LocalContext.current
-    var statusText by remember { mutableStateOf(context.getString(R.string.gestures_test_hint)) }
+    val initialHint = stringResource(R.string.gestures_test_hint)
+    var statusText by remember(initialHint) { mutableStateOf(initialHint) }
     var matchedColor by remember { mutableStateOf(false) }
 
     AlertDialog(

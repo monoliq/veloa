@@ -7,6 +7,8 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
@@ -35,8 +37,10 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -48,6 +52,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -55,6 +60,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -72,11 +78,19 @@ import az.gesture.app.data.GESTURE_COLOR_OPTIONS
 import az.gesture.app.data.LocaleHelper
 import az.gesture.app.data.Repo
 import az.gesture.app.data.SIDE_HANDLE_COLOR_OPTIONS
+import az.gesture.app.service.GestureAccessibilityService
+import az.gesture.app.service.VeloaKeepAliveService
 import az.gesture.app.ui.components.ActionIcon
 import az.gesture.app.ui.components.ActionPickerDialog
+import az.gesture.app.ui.components.MultiAppPickerDialog
 import az.gesture.app.ui.components.formatActionLabel
 import az.gesture.app.ui.theme.GestureTheme
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.text.Collator
+import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -90,14 +104,93 @@ fun SettingsScreen(
     onThemeModeChange: (AppThemeMode) -> Unit,
     onColorThemeChange: (AppColorTheme) -> Unit,
     modifier: Modifier = Modifier,
-    listState: LazyListState = rememberLazyListState()
+    listState: LazyListState = rememberLazyListState(),
+    onDataRestored: () -> Unit = {}
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
+    val scope = rememberCoroutineScope()
     var settings by remember { mutableStateOf(repo.getSettings()) }
     var mappings by remember { mutableStateOf(repo.getAllTriggerMappings()) }
+    var excludedApps by remember { mutableStateOf(repo.getExcludedApps()) }
     var editingTrigger by remember { mutableStateOf<ButtonTrigger?>(null) }
     var expandTriggers by remember { mutableStateOf(false) }
     var languageMenuExpanded by remember { mutableStateOf(false) }
+    var showExcludedAppsDialog by remember { mutableStateOf(false) }
+
+    val exportSuccessTemplate = stringResource(R.string.backup_export_success)
+    val importSuccessTemplate = stringResource(R.string.backup_import_success)
+    val backupErrorText = stringResource(R.string.backup_error)
+
+    val exportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val ok = withContext(Dispatchers.IO) {
+                try {
+                    val json = repo.exportBackupJson()
+                    context.contentResolver.openOutputStream(uri)?.use { out ->
+                        out.write(json.toByteArray(Charsets.UTF_8))
+                        out.flush()
+                    } != null
+                } catch (_: Throwable) {
+                    false
+                }
+            }
+            val msg = if (ok) exportSuccessTemplate else backupErrorText
+            Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    val importLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val result = withContext(Dispatchers.IO) {
+                try {
+                    val text = context.contentResolver.openInputStream(uri)
+                        ?.bufferedReader(Charsets.UTF_8)
+                        ?.use { it.readText() }
+                        ?: return@withContext null
+                    repo.importBackupJson(text)
+                } catch (_: Throwable) {
+                    null
+                }
+            }
+            if (result != null && result.success) {
+                val restoredSettings = repo.getSettings()
+                settings = restoredSettings
+                mappings = repo.getAllTriggerMappings()
+                excludedApps = repo.getExcludedApps()
+                onThemeModeChange(restoredSettings.themeMode)
+                onColorThemeChange(restoredSettings.colorTheme)
+                GestureAccessibilityService.instance?.refreshOverlays()
+                VeloaKeepAliveService.instance?.syncFallbackOverlays()
+                onDataRestored()
+                Toast.makeText(
+                    context,
+                    String.format(Locale.getDefault(), importSuccessTemplate, result.shortcutsImported),
+                    Toast.LENGTH_SHORT
+                ).show()
+            } else {
+                Toast.makeText(context, backupErrorText, Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    if (showExcludedAppsDialog) {
+        MultiAppPickerDialog(
+            initialSelected = excludedApps,
+            onDismiss = { showExcludedAppsDialog = false },
+            onConfirm = { picked ->
+                repo.setExcludedApps(picked)
+                excludedApps = picked
+                showExcludedAppsDialog = false
+            }
+        )
+    }
 
     editingTrigger?.let { trigger ->
         ActionPickerDialog(
@@ -153,10 +246,10 @@ fun SettingsScreen(
                         }
                     }
 
-                    val sortedLanguages = remember(settings.language) {
+                    val sortedLanguages = remember(settings.language, resources) {
                         val collator = Collator.getInstance(LocaleHelper.localeFor(settings.language))
                         AppLanguage.entries
-                            .map { it to context.getString(it.labelRes) }
+                            .map { it to resources.getString(it.labelRes) }
                             .sortedWith { a, b -> collator.compare(a.second, b.second) }
                     }
 
@@ -226,6 +319,55 @@ fun SettingsScreen(
                         settings = repo.getSettings()
                     }
                 )
+
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    border = BorderStroke(0.7.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .clickable { showExcludedAppsDialog = true }
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f),
+                            modifier = Modifier.size(36.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_app_block),
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.settings_excluded_apps),
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Medium
+                            )
+                            Text(
+                                text = if (excludedApps.isEmpty()) {
+                                    stringResource(R.string.settings_excluded_apps_desc)
+                                } else {
+                                    stringResource(R.string.settings_excluded_apps_count, excludedApps.size)
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
             }
         }
 
@@ -320,6 +462,16 @@ fun SettingsScreen(
                     checked = settings.multiStroke,
                     onCheckedChange = { checked ->
                         repo.updateSettings { it.copy(multiStroke = checked) }
+                        settings = repo.getSettings()
+                    }
+                )
+
+                SettingsCheckboxRow(
+                    title = stringResource(R.string.settings_pad_hints),
+                    subtitle = stringResource(R.string.settings_pad_hints_desc),
+                    checked = settings.showPadHints,
+                    onCheckedChange = { checked ->
+                        repo.updateSettings { it.copy(showPadHints = checked) }
                         settings = repo.getSettings()
                     }
                 )
@@ -632,7 +784,57 @@ fun SettingsScreen(
             }
         }
 
-        // 6. CONTACT & FEEDBACK
+        // 6. BACKUP & RESTORE
+        item {
+            SettingsSectionTitle(stringResource(R.string.settings_backup_title))
+            Spacer(Modifier.height(8.dp))
+            SettingsCard {
+                Text(
+                    text = stringResource(R.string.settings_backup_desc),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    FilledTonalButton(
+                        onClick = {
+                            val stamp = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+                            exportLauncher.launch("veloa_backup_$stamp.json")
+                        },
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_backup_export),
+                            contentDescription = null,
+                            modifier = Modifier.size(17.dp)
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.settings_backup_export), maxLines = 1)
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            importLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
+                        },
+                        shape = RoundedCornerShape(14.dp),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_backup_import),
+                            contentDescription = null,
+                            modifier = Modifier.size(17.dp)
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.settings_backup_import), maxLines = 1)
+                    }
+                }
+            }
+        }
+
+        // 7. CONTACT & FEEDBACK
         item {
             SettingsSectionTitle(stringResource(R.string.settings_contact_title))
             Spacer(Modifier.height(8.dp))

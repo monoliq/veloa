@@ -62,7 +62,7 @@
     <string name="stats_gestures_count">Saxlanmış jestlər: %1$d</string>
 
     <string name="about_dialog_title">Veloa Haqqında</string>
-    <string name="about_dialog_body">Veloa v1.2.18 — Minimalist dizaynlı, reklamsız jest və yan panel köməkçisi.\n\nYeni sistemlərdə Əlçatanlıq bloklanarsa: Tətbiq məlumatı → yuxarı sağ ⋮ → Məhdud ayarlara icazə ver.</string>
+    <string name="about_dialog_body">Veloa v1.3.0 — Minimalist dizaynlı, reklamsız jest və yan panel köməkçisi.\n\nYeni sistemlərdə Əlçatanlıq bloklanarsa: Tətbiq məlumatı → yuxarı sağ ⋮ → Məhdud ayarlara icazə ver.</string>
     <string name="ok">Oldu</string>
 
     <!-- Gestures Screen & Editor -->
@@ -230,4 +230,36 @@
     <string name="settings_contact_desc">Şikayət, rəy və təklifləriniz üçün elektron poçt vasitəsilə bizimlə əlaqə saxlaya bilərsiniz.</string>
     <string name="settings_contact_subject">Veloa — Rəy və Təklif</string>
     <string name="settings_contact_copied">E-poçt ünvanı kopyalandı</string>
+
+    <!-- v1.3.0 Features -->
+    <string name="action_camera">Kameranı aç</string>
+    <string name="action_web_search">Veb axtarışı</string>
+    <string name="action_toggle_vibrate">Səsli / Titrəşim rejimi</string>
+    <string name="action_volume_up">Səsi artır</string>
+    <string name="action_volume_down">Səsi azalt</string>
+    <string name="action_clock_alarm">Zəngli saat</string>
+    <string name="overlay_requires_accessibility">Bu əməliyyat üçün Əlçatanlıq icazəsi tələb olunur</string>
+    <string name="overlay_app_not_installed">Tətbiq cihazda tapılmadı</string>
+    <string name="overlay_mode_vibrate">Titrəşim rejimi aktivdir</string>
+    <string name="overlay_mode_normal">Səsli rejim aktivdir</string>
+    <string name="editor_max_actions_hint">Bir jestə ən çox %1$d əməliyyat əlavə edilə bilər</string>
+    <string name="editor_conflict_warning">Oxşar jest tapıldı: &quot;%1$s&quot; (%2$d%%)</string>
+    <string name="editor_chain_step">Addım %1$d</string>
+    <string name="editor_chain_delay">Addımlar arası gecikmə: %1$d ms</string>
+    <string name="gestures_search_hint">Jest və ya tətbiq axtar...</string>
+    <string name="gestures_sort_default">Standart</string>
+    <string name="gestures_sort_most_used">Ən çox işlənən</string>
+    <string name="gestures_sort_az">A–Z</string>
+    <string name="settings_excluded_apps">Seçilmiş tətbiqlərdə gizlət</string>
+    <string name="settings_excluded_apps_desc">Oyun və ya seçdiyiniz tətbiqlərdə paneli gizlədir (Əlçatanlıq ilə)</string>
+    <string name="settings_excluded_apps_count">%1$d tətbiq seçilib</string>
+    <string name="settings_pad_hints">Paneldə sürətli jest ipucları</string>
+    <string name="settings_pad_hints_desc">Jest panelinin yuxarısında ən çox işlənən jestləri toxunuşla açmaq üçün göstərir</string>
+    <string name="settings_backup_title">Yedəkləmə və Bərpa</string>
+    <string name="settings_backup_desc">Bütün jestlərinizi, makrolarınızı və ayarlarınızı JSON faylına ixrac edin və ya istənilən vaxt bərpa edin.</string>
+    <string name="settings_backup_export">İxrac et</string>
+    <string name="settings_backup_import">İdxal et</string>
+    <string name="backup_export_success">Yedək faylı yadda saxlanıldı</string>
+    <string name="backup_import_success">Bərpa tamamlandı (%1$d jest)</string>
+    <string name="backup_error">Yedək faylı oxunarkən və ya yazılarkən xəta baş verdi</string>
 </resources>
